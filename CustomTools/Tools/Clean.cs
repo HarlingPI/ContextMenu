@@ -48,6 +48,10 @@ namespace CustomTools.Tools
             //写入初始进度条
             Console.Write($"任务进度:{Effects.ProgressBar(40, 0)}({0}/{folders.Length})");
 
+            #region 由 Codex 添加：统计删除失败的文件夹
+            var skippedFolders = 0;
+            #endregion
+
             for (int i = 0; i < folders.Length; i++)
             {
                 //清除上一次的进度信息
@@ -57,10 +61,35 @@ namespace CustomTools.Tools
                 Console.WriteLine(folder.Replace(path, "."));
                 //更新进度条
                 Console.Write($"任务进度:{Effects.ProgressBar(40, (i + 1f) / folders.Length)}({i + 1}/{folders.Length})");
-                //删除文件夹
-                FileUtils.DeleteFolder(folder);
+
+                // 由 Codex 修改：无法访问或无法删除的文件夹不应中断后续清理
+                if (!TryDeleteFolder(folder)) skippedFolders++;
+
             }
             Ansi.ShowCursor();
+
+            #region 由 Codex 添加：提示已跳过的文件夹
+            if (skippedFolders > 0)
+            {
+                Console.WriteLine($"\n已跳过无法访问或无法删除的文件夹:{skippedFolders}");
+            }
+            #endregion
         }
+
+        #region 由 Codex 添加：安全删除空文件夹
+        private static bool TryDeleteFolder(string folder)
+        {
+            try
+            {
+                // 目录已由前序步骤清空，非递归删除可避免误删未能枚举的内容
+                Directory.Delete(folder, false);
+                return true;
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException)
+            {
+                return false;
+            }
+        }
+        #endregion
     }
 }

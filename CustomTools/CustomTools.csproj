@@ -39,7 +39,9 @@
 		<!-- 由 Codex 修改：内容 ID 阶段增加签名预检查和命中统计 -->
 		<!-- 由 GPT-5 修改：清理已无图片目录残留的图片 pHash 缓存 -->
 		<!-- 由 GPT-5 修改：修复特殊 JPEG 缩略图并并行预生成 -->
-		<FileVersion>1.13.20</FileVersion>
+
+		<!-- 由 Codex 修改：文件夹清理跳过无权限或无法删除的目录 -->
+		<FileVersion>1.13.21</FileVersion>
 
 		<AllowUnsafeBlocks>True</AllowUnsafeBlocks>
 	</PropertyGroup>
