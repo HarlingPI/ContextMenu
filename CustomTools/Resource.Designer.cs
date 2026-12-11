@@ -176,6 +176,20 @@ namespace CustomTools {
 
         #endregion
 
+        #region 由 Codex 添加：随机选择文件菜单图标
+
+        /// <summary>
+        ///   查找 System.Byte[] 类型的本地化资源。
+        /// </summary>
+        internal static byte[] RandomSelect {
+            get {
+                object obj = ResourceManager.GetObject("RandomSelect", resourceCulture);
+                return ((byte[])(obj));
+            }
+        }
+
+        #endregion
+
         #endregion
     }
 }

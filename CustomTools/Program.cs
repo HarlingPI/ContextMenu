@@ -1,4 +1,4 @@
-﻿using ConsoleKit;
+using ConsoleKit;
 using CustomTools.Tools;
 using Microsoft.Win32;
 using PIToolKit.Public.Reflection;
@@ -53,9 +53,11 @@ namespace CustomTools
             //args = new[] { @"E:\视频\动漫\2D", "Rename" };
             //args = new[] { @"D:\FFOutput\Temp\短片", "VideoCheck" };
 #endif
+            // 由 Codex 修改：右键工具执行完成后直接退出并关闭控制台窗口
             if (args.IsNullOrEmpty())
             {
                 SystemMenu.CheckInstall();
+                Console.ReadKey();
             }
             else
             {
@@ -66,7 +68,6 @@ namespace CustomTools
                 }
                 Tools[args[1]].Process(path);
             }
-            Console.ReadKey();
         }
     }
 }

@@ -41,7 +41,25 @@
 		<!-- 由 GPT-5 修改：修复特殊 JPEG 缩略图并并行预生成 -->
 
 		<!-- 由 Codex 修改：文件夹清理跳过无权限或无法删除的目录 -->
-		<FileVersion>1.13.21</FileVersion>
+
+		<!-- 由 Codex 修改：新增随机选择文件工具 -->
+
+		<!-- 由 Codex 修改：修复随机选择结果窗口按钮被裁切 -->
+
+		<!-- 由 Codex 修改：随机选择文件支持 Windows 文件快捷键 -->
+
+		<!-- 由 Codex 修改：随机选择支持忽略规则并自动关闭控制台 -->
+
+		<!-- 由 Codex 修改：补齐手机 MTP 粘贴所需的文件剪贴板格式 -->
+
+		<!-- 由 Codex 修改：结果窗口复制按钮改为复制全部文件 -->
+
+		<!-- 由 Codex 修改：使用 Shell 数据对象支持手机 MTP 粘贴 -->
+
+		<!-- 由 Codex 修改：记录并复用上次的随机选择忽略规则 -->
+
+		<!-- 由 Codex 修改：剪切也使用带移动效果的 Shell 剪贴板对象 -->
+		<FileVersion>1.13.30</FileVersion>
 
 		<AllowUnsafeBlocks>True</AllowUnsafeBlocks>
 	</PropertyGroup>
@@ -59,6 +77,8 @@
 		<Content Include="Resources\VideoContainsQuery.ico" />
 		<!-- 由 GPT-5 添加：图片查重菜单图标 -->
 		<Content Include="Resources\ImageCheck.ico" />
+		<!-- 由 Codex 添加：随机选择文件菜单图标 -->
+		<Content Include="Resources\RandomSelect.ico" />
 	</ItemGroup>
 	<ItemGroup>
 	  <ProjectReference Include="..\..\NotNet\ConsoleKit\ConsoleKit.csproj" />
