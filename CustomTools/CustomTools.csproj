@@ -59,7 +59,11 @@
 		<!-- 由 Codex 修改：记录并复用上次的随机选择忽略规则 -->
 
 		<!-- 由 Codex 修改：剪切也使用带移动效果的 Shell 剪贴板对象 -->
-		<FileVersion>1.13.30</FileVersion>
+
+		<!-- 由 Codex 修改：结果窗口支持复用当前参数重新选择文件 -->
+
+		<!-- 由 Codex 修改：随机选择支持必须包含的关键字筛选 -->
+		<FileVersion>1.13.32</FileVersion>
 
 		<AllowUnsafeBlocks>True</AllowUnsafeBlocks>
 	</PropertyGroup>

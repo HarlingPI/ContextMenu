@@ -32,6 +32,7 @@ namespace CustomTools.Tools
 
             long targetBytes;
             IReadOnlyList<string> ignorePatterns;
+            IReadOnlyList<string> requiredKeywords;
             using (var sizeDialog = new RandomSelectSizeDialog())
             {
                 if (sizeDialog.ShowDialog() != DialogResult.OK)
@@ -40,12 +41,14 @@ namespace CustomTools.Tools
                 }
                 targetBytes = sizeDialog.TargetBytes;
                 ignorePatterns = sizeDialog.IgnorePatterns;
+                requiredKeywords = sizeDialog.RequiredKeywords;
             }
 
             using var resultWindow = new RandomSelectResultWindow(
                 rootPath,
                 targetBytes,
-                ignorePatterns);
+                ignorePatterns,
+                requiredKeywords);
             resultWindow.ShowDialog();
             Console.WriteLine(
                 $"随机选择完成：{resultWindow.SelectedFiles.Count} 个文件，" +

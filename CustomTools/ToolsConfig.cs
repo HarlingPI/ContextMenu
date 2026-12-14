@@ -1,6 +1,6 @@
 // 本文件由 Codex 新增
 
-#region 由 Codex 添加：随机选择忽略规则配置
+#region 由 Codex 添加：随机选择筛选配置
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -18,9 +18,10 @@ namespace CustomTools.Tools
         // 由Codex修改：配置文件切换为扁平格式
         public const string ConfigPath = "Configs/config.cfg";
 
-        #region 由 Codex 添加：随机选择忽略规则读取与保存
+        #region 由 Codex 添加：随机选择筛选条件读取与保存
 
         private const string RandomSelectIgnoreKey = "randomSelect.ignore";
+        private const string RandomSelectIncludeKey = "randomSelect.include";
 
         public static string LoadRandomSelectIgnorePatterns()
         {
@@ -28,6 +29,43 @@ namespace CustomTools.Tools
         }
 
         internal static string LoadRandomSelectIgnorePatterns(string configPath)
+        {
+            return LoadRandomSelectValue(configPath, RandomSelectIgnoreKey);
+        }
+
+        public static void SaveRandomSelectIgnorePatterns(string patterns)
+        {
+            SaveRandomSelectIgnorePatterns(ConfigPath, patterns);
+        }
+
+        internal static void SaveRandomSelectIgnorePatterns(string configPath, string patterns)
+        {
+            SaveRandomSelectValue(configPath, RandomSelectIgnoreKey, patterns);
+        }
+
+        public static string LoadRandomSelectRequiredKeywords()
+        {
+            return LoadRandomSelectRequiredKeywords(ConfigPath);
+        }
+
+        internal static string LoadRandomSelectRequiredKeywords(string configPath)
+        {
+            return LoadRandomSelectValue(configPath, RandomSelectIncludeKey);
+        }
+
+        public static void SaveRandomSelectRequiredKeywords(string keywords)
+        {
+            SaveRandomSelectRequiredKeywords(ConfigPath, keywords);
+        }
+
+        internal static void SaveRandomSelectRequiredKeywords(
+            string configPath,
+            string keywords)
+        {
+            SaveRandomSelectValue(configPath, RandomSelectIncludeKey, keywords);
+        }
+
+        private static string LoadRandomSelectValue(string configPath, string key)
         {
             var path = ResolveConfigPath(configPath);
             if (!File.Exists(path))
@@ -41,7 +79,7 @@ namespace CustomTools.Tools
                 var separator = line.IndexOf(" = ", StringComparison.Ordinal);
                 if (separator < 0 ||
                     !line[..separator].Trim().Equals(
-                        RandomSelectIgnoreKey,
+                        key,
                         StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
@@ -51,12 +89,10 @@ namespace CustomTools.Tools
             return value;
         }
 
-        public static void SaveRandomSelectIgnorePatterns(string patterns)
-        {
-            SaveRandomSelectIgnorePatterns(ConfigPath, patterns);
-        }
-
-        internal static void SaveRandomSelectIgnorePatterns(string configPath, string patterns)
+        private static void SaveRandomSelectValue(
+            string configPath,
+            string key,
+            string value)
         {
             var path = ResolveConfigPath(configPath);
             var directory = Path.GetDirectoryName(path);
@@ -74,7 +110,7 @@ namespace CustomTools.Tools
                 var separator = line.IndexOf(" = ", StringComparison.Ordinal);
                 if (separator >= 0 &&
                     line[..separator].Trim().Equals(
-                        RandomSelectIgnoreKey,
+                        key,
                         StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
@@ -82,11 +118,11 @@ namespace CustomTools.Tools
                 output.Add(line);
             }
 
-            var value = patterns
+            var sanitizedValue = value
                 .Replace('\r', ' ')
                 .Replace('\n', ' ')
                 .Trim();
-            output.Add($"{RandomSelectIgnoreKey} = {value}");
+            output.Add($"{key} = {sanitizedValue}");
             File.WriteAllLines(path, output, new UTF8Encoding(false));
         }
 

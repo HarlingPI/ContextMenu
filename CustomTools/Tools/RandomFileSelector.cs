@@ -28,6 +28,7 @@ namespace CustomTools.Tools
         public int ScannedFileCount { get; set; }
         public int SkippedFileCount { get; set; }
         public int IgnoredFileCount { get; set; }
+        public int KeywordFilteredFileCount { get; set; }
         public int InaccessibleDirectoryCount { get; set; }
     }
 
@@ -37,7 +38,8 @@ namespace CustomTools.Tools
             string rootPath,
             long maxFileSize,
             System.Threading.CancellationToken cancellationToken,
-            IReadOnlyList<string>? ignorePatterns = null)
+            IReadOnlyList<string>? ignorePatterns = null,
+            IReadOnlyList<string>? requiredKeywords = null)
         {
             if (!Directory.Exists(rootPath))
             {
@@ -47,6 +49,7 @@ namespace CustomTools.Tools
             var result = new RandomSelectionScanResult();
             var root = Path.GetFullPath(rootPath);
             var ignoreRules = CreateIgnoreRules(ignorePatterns);
+            var keywords = CreateRequiredKeywords(requiredKeywords);
             var pendingDirectories = new Stack<string>();
             pendingDirectories.Push(root);
 
@@ -83,6 +86,11 @@ namespace CustomTools.Tools
                             if (IsIgnored(filePath, relativePath, ignoreRules))
                             {
                                 result.IgnoredFileCount++;
+                                continue;
+                            }
+                            if (!ContainsRequiredKeyword(filePath, relativePath, keywords))
+                            {
+                                result.KeywordFilteredFileCount++;
                                 continue;
                             }
 
@@ -175,6 +183,51 @@ namespace CustomTools.Tools
                 }
             }
             return rules;
+        }
+
+        private static List<string> CreateRequiredKeywords(
+            IReadOnlyList<string>? keywords)
+        {
+            var result = new List<string>();
+            if (keywords == null)
+            {
+                return result;
+            }
+
+            foreach (var rawKeyword in keywords)
+            {
+                var keyword = rawKeyword.Trim().Replace('\\', '/');
+                if (keyword.Length == 0 ||
+                    result.Contains(keyword, StringComparer.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                result.Add(keyword);
+            }
+            return result;
+        }
+
+        private static bool ContainsRequiredKeyword(
+            string filePath,
+            string relativePath,
+            IReadOnlyList<string> keywords)
+        {
+            if (keywords.Count == 0)
+            {
+                return true;
+            }
+
+            var fileName = Path.GetFileName(filePath);
+            var normalizedRelativePath = relativePath.Replace('\\', '/');
+            foreach (var keyword in keywords)
+            {
+                if (fileName.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
+                    normalizedRelativePath.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static bool IsIgnored(

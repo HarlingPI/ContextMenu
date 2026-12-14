@@ -74,17 +74,19 @@ namespace CustomTools.Tools
         private readonly NumericUpDown sizeInput = new NumericUpDown();
         private readonly ComboBox unitInput = new ComboBox();
         private readonly TextBox ignoreInput = new TextBox();
+        private readonly TextBox includeInput = new TextBox();
         private readonly Button startButton = new Button();
         private readonly Button cancelButton = new Button();
 
         public long TargetBytes { get; private set; }
         public IReadOnlyList<string> IgnorePatterns { get; private set; } = Array.Empty<string>();
+        public IReadOnlyList<string> RequiredKeywords { get; private set; } = Array.Empty<string>();
 
         public RandomSelectSizeDialog()
         {
             Text = "随机选择文件";
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(460, 300);
+            ClientSize = new Size(460, 400);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
@@ -183,6 +185,14 @@ namespace CustomTools.Tools
             {
                 ignoreInput.Text = string.Empty;
             }
+            try
+            {
+                includeInput.Text = ToolsConfig.LoadRandomSelectRequiredKeywords();
+            }
+            catch
+            {
+                includeInput.Text = string.Empty;
+            }
 
             var ignoreNoteLabel = new Label
             {
@@ -193,14 +203,38 @@ namespace CustomTools.Tools
                 ForeColor = Color.FromArgb(180, 180, 180)
             };
 
+            var includeLabel = new Label
+            {
+                AutoSize = false,
+                Location = new Point(24, 248),
+                Size = new Size(412, 22),
+                Text = "必须包含的关键字（可选）",
+                TextAlign = ContentAlignment.MiddleLeft
+            };
+
+            includeInput.Location = new Point(24, 272);
+            includeInput.Size = new Size(412, 28);
+            includeInput.BackColor = Color.FromArgb(52, 52, 52);
+            includeInput.ForeColor = Color.FromArgb(235, 235, 235);
+            includeInput.BorderStyle = BorderStyle.FixedSingle;
+
+            var includeNoteLabel = new Label
+            {
+                AutoSize = false,
+                Location = new Point(24, 306),
+                Size = new Size(412, 40),
+                Text = "在文件名或相对路径中查找，多个关键字用分号分隔；任一命中即可，留空不限制。",
+                ForeColor = Color.FromArgb(180, 180, 180)
+            };
+
             startButton.Text = "开始选择";
-            startButton.Location = new Point(248, 252);
+            startButton.Location = new Point(248, 356);
             startButton.Size = new Size(88, 32);
             ConfigureButton(startButton);
             startButton.Click += StartButton_Click;
 
             cancelButton.Text = "取消";
-            cancelButton.Location = new Point(344, 252);
+            cancelButton.Location = new Point(344, 356);
             cancelButton.Size = new Size(92, 32);
             ConfigureButton(cancelButton);
             cancelButton.DialogResult = DialogResult.Cancel;
@@ -216,6 +250,9 @@ namespace CustomTools.Tools
             Controls.Add(ignoreLabel);
             Controls.Add(ignoreInput);
             Controls.Add(ignoreNoteLabel);
+            Controls.Add(includeLabel);
+            Controls.Add(includeInput);
+            Controls.Add(includeNoteLabel);
             Controls.Add(startButton);
             Controls.Add(cancelButton);
         }
@@ -241,9 +278,16 @@ namespace CustomTools.Tools
                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
+            RequiredKeywords = includeInput.Text
+                .Split(
+                    new[] { ';', '|', '\r', '\n' },
+                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
             try
             {
                 ToolsConfig.SaveRandomSelectIgnorePatterns(ignoreInput.Text);
+                ToolsConfig.SaveRandomSelectRequiredKeywords(includeInput.Text);
             }
             catch (Exception ex)
             {
@@ -280,11 +324,13 @@ namespace CustomTools.Tools
         private readonly string rootPath;
         private readonly long targetBytes;
         private readonly IReadOnlyList<string> ignorePatterns;
+        private readonly IReadOnlyList<string> requiredKeywords;
         private readonly ListView fileList = new ListView();
         private readonly Label summaryLabel = new Label();
         private readonly Label statusLabel = new Label();
         private readonly ProgressBar progressBar = new ProgressBar();
         private readonly Button copyAllButton = new Button();
+        private readonly Button reselectButton = new Button();
         private readonly Button closeButton = new Button();
         private readonly ContextMenuStrip resultContextMenu = new ContextMenuStrip();
         private readonly ToolStripMenuItem openFileMenuItem = new ToolStripMenuItem("打开文件");
@@ -297,6 +343,7 @@ namespace CustomTools.Tools
         private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
         private readonly List<RandomFileCandidate> selectedFiles = new List<RandomFileCandidate>();
         private bool selectionReady;
+        private bool selectionLoading;
         private bool fileOperationInProgress;
 
         public IReadOnlyList<RandomFileCandidate> SelectedFiles => selectedFiles;
@@ -305,11 +352,13 @@ namespace CustomTools.Tools
         public RandomSelectResultWindow(
             string rootPath,
             long targetBytes,
-            IReadOnlyList<string>? ignorePatterns = null)
+            IReadOnlyList<string>? ignorePatterns = null,
+            IReadOnlyList<string>? requiredKeywords = null)
         {
             this.rootPath = rootPath;
             this.targetBytes = targetBytes;
             this.ignorePatterns = ignorePatterns ?? Array.Empty<string>();
+            this.requiredKeywords = requiredKeywords ?? Array.Empty<string>();
 
             Text = "随机选择文件";
             StartPosition = FormStartPosition.CenterScreen;
@@ -345,7 +394,7 @@ namespace CustomTools.Tools
                 BackColor = Color.FromArgb(44, 44, 44)
             };
             bottomPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            bottomPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 232F));
+            bottomPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 334F));
             bottomPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 24F));
             bottomPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 32F));
             bottomPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
@@ -384,6 +433,15 @@ namespace CustomTools.Tools
             ConfigureButton(copyAllButton);
             copyAllButton.Click += (_, _) => CopyAllFilesToClipboard();
 
+            reselectButton.Text = "重新选择";
+            reselectButton.AutoSize = true;
+            reselectButton.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            reselectButton.MinimumSize = new Size(92, 30);
+            reselectButton.Margin = new Padding(6, 7, 0, 0);
+            reselectButton.Enabled = false;
+            ConfigureButton(reselectButton);
+            reselectButton.Click += (_, _) => _ = LoadSelectionAsync(replaceSelection: true);
+
             closeButton.Text = "关闭";
             closeButton.AutoSize = true;
             closeButton.AutoSizeMode = AutoSizeMode.GrowAndShrink;
@@ -393,6 +451,7 @@ namespace CustomTools.Tools
             ConfigureButton(closeButton);
 
             buttonPanel.Controls.Add(closeButton);
+            buttonPanel.Controls.Add(reselectButton);
             buttonPanel.Controls.Add(copyAllButton);
             bottomPanel.Controls.Add(summaryLabel, 0, 0);
             bottomPanel.SetColumnSpan(summaryLabel, 2);
@@ -419,7 +478,7 @@ namespace CustomTools.Tools
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
-            if (selectionReady && !fileOperationInProgress)
+            if (selectionReady && !selectionLoading && !fileOperationInProgress)
             {
                 if (keyData == (Keys.Control | Keys.C))
                 {
@@ -466,8 +525,19 @@ namespace CustomTools.Tools
             base.Dispose(disposing);
         }
 
-        private async Task LoadSelectionAsync()
+        private async Task LoadSelectionAsync(bool replaceSelection = false)
         {
+            if (selectionLoading || fileOperationInProgress)
+            {
+                return;
+            }
+
+            var previousSelectionReady = selectionReady;
+            selectionLoading = true;
+            selectionReady = false;
+            SetSelectionLoadingState(
+                active: true,
+                replaceSelection ? "正在重新选择文件..." : "正在扫描文件...");
             try
             {
                 var scanResult = await Task.Run(
@@ -475,18 +545,23 @@ namespace CustomTools.Tools
                         rootPath,
                         targetBytes,
                         cancellation.Token,
-                        ignorePatterns),
+                        ignorePatterns,
+                        requiredKeywords),
                     cancellation.Token);
                 if (IsDisposed || cancellation.IsCancellationRequested)
                 {
+                    selectionReady = previousSelectionReady;
                     return;
                 }
 
-                selectedFiles.AddRange(
-                    RandomFileSelector.PickRandomFiles(scanResult.Candidates, targetBytes));
+                var newSelection = RandomFileSelector.PickRandomFiles(
+                    scanResult.Candidates,
+                    targetBytes);
+                selectedFiles.Clear();
+                selectedFiles.AddRange(newSelection);
                 SelectedBytes = selectedFiles.Sum(file => file.Length);
-                PopulateFileList();
                 selectionReady = true;
+                PopulateFileList();
 
                 var skippedDescription = scanResult.SkippedFileCount > 0
                     ? $"，跳过 {scanResult.SkippedFileCount} 个空文件、超大文件或链接"
@@ -497,9 +572,14 @@ namespace CustomTools.Tools
                 var ignoredDescription = scanResult.IgnoredFileCount > 0
                     ? $"，忽略 {scanResult.IgnoredFileCount} 个匹配规则的文件"
                     : string.Empty;
+                var keywordDescription = scanResult.KeywordFilteredFileCount > 0
+                    ? $"；{scanResult.KeywordFilteredFileCount} 个文件未包含关键字"
+                    : string.Empty;
                 statusLabel.Text =
+                    $"{(replaceSelection ? "已重新选择；" : string.Empty)}" +
                     $"扫描 {scanResult.ScannedFileCount} 个文件" +
-                    $"{ignoredDescription}{skippedDescription}{inaccessibleDescription}";
+                    $"{ignoredDescription}{skippedDescription}" +
+                    $"{inaccessibleDescription}{keywordDescription}";
                 if (selectedFiles.Count == 0)
                 {
                     statusLabel.Text += "；没有找到可选择的文件";
@@ -507,9 +587,11 @@ namespace CustomTools.Tools
             }
             catch (OperationCanceledException)
             {
+                selectionReady = previousSelectionReady;
             }
             catch (Exception ex)
             {
+                selectionReady = previousSelectionReady;
                 statusLabel.Text = "扫描失败";
                 MessageBox.Show(
                     $"无法扫描当前目录：{ex.Message}",
@@ -521,7 +603,8 @@ namespace CustomTools.Tools
             {
                 if (!IsDisposed)
                 {
-                    progressBar.Visible = false;
+                    selectionLoading = false;
+                    SetSelectionLoadingState(active: false);
                 }
             }
         }
@@ -553,7 +636,8 @@ namespace CustomTools.Tools
                 $"目标上限：{RandomFileSizeFormatter.Format(targetBytes)}    " +
                 $"已选择：{selectedFiles.Count} 个    " +
                 $"合计：{RandomFileSizeFormatter.Format(SelectedBytes)}";
-            copyAllButton.Enabled = selectedFiles.Count > 0;
+            copyAllButton.Enabled = !selectionLoading && selectedFiles.Count > 0;
+            reselectButton.Enabled = !selectionLoading && selectionReady;
         }
 
         private void ConfigureResultContextMenu()
@@ -977,11 +1061,25 @@ namespace CustomTools.Tools
             }
         }
 
+        private void SetSelectionLoadingState(bool active, string status = "")
+        {
+            fileList.Enabled = !active;
+            reselectButton.Enabled = !active && selectionReady;
+            copyAllButton.Enabled = !active && selectedFiles.Count > 0;
+            progressBar.Visible = active;
+            progressBar.Style = ProgressBarStyle.Marquee;
+            if (active)
+            {
+                statusLabel.Text = status;
+            }
+        }
+
         private void SetFileOperationState(bool active, string status = "")
         {
             fileOperationInProgress = active;
             fileList.Enabled = !active;
             closeButton.Enabled = !active;
+            reselectButton.Enabled = !active && selectionReady;
             progressBar.Visible = active;
             progressBar.Style = ProgressBarStyle.Marquee;
             if (active)
