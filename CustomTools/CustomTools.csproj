@@ -63,7 +63,9 @@
 		<!-- 由 Codex 修改：结果窗口支持复用当前参数重新选择文件 -->
 
 		<!-- 由 Codex 修改：随机选择支持必须包含的关键字筛选 -->
-		<FileVersion>1.13.32</FileVersion>
+
+		<!-- 由 Codex 修改：恢复工具完成后的统一退出倒计时 -->
+		<FileVersion>1.13.33</FileVersion>
 
 		<AllowUnsafeBlocks>True</AllowUnsafeBlocks>
 	</PropertyGroup>
