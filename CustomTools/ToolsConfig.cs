@@ -22,6 +22,8 @@ namespace CustomTools.Tools
 
         private const string RandomSelectIgnoreKey = "randomSelect.ignore";
         private const string RandomSelectIncludeKey = "randomSelect.include";
+        private const string RandomSelectSizeKey = "randomSelect.size";
+        private const string RandomSelectUnitKey = "randomSelect.unit";
 
         public static string LoadRandomSelectIgnorePatterns()
         {
@@ -63,6 +65,46 @@ namespace CustomTools.Tools
             string keywords)
         {
             SaveRandomSelectValue(configPath, RandomSelectIncludeKey, keywords);
+        }
+
+        public static string LoadRandomSelectSize()
+        {
+            return LoadRandomSelectSize(ConfigPath);
+        }
+
+        internal static string LoadRandomSelectSize(string configPath)
+        {
+            return LoadRandomSelectValue(configPath, RandomSelectSizeKey);
+        }
+
+        public static void SaveRandomSelectSize(string size)
+        {
+            SaveRandomSelectSize(ConfigPath, size);
+        }
+
+        internal static void SaveRandomSelectSize(string configPath, string size)
+        {
+            SaveRandomSelectValue(configPath, RandomSelectSizeKey, size);
+        }
+
+        public static string LoadRandomSelectUnit()
+        {
+            return LoadRandomSelectUnit(ConfigPath);
+        }
+
+        internal static string LoadRandomSelectUnit(string configPath)
+        {
+            return LoadRandomSelectValue(configPath, RandomSelectUnitKey);
+        }
+
+        public static void SaveRandomSelectUnit(string unit)
+        {
+            SaveRandomSelectUnit(ConfigPath, unit);
+        }
+
+        internal static void SaveRandomSelectUnit(string configPath, string unit)
+        {
+            SaveRandomSelectValue(configPath, RandomSelectUnitKey, unit);
         }
 
         private static string LoadRandomSelectValue(string configPath, string key)

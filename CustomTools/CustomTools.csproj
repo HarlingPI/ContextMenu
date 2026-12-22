@@ -65,7 +65,9 @@
 		<!-- 由 Codex 修改：随机选择支持必须包含的关键字筛选 -->
 
 		<!-- 由 Codex 修改：恢复工具完成后的统一退出倒计时 -->
-		<FileVersion>1.13.33</FileVersion>
+
+		<!-- 由 Codex 修改：记录并复用随机选择的大小与单位 -->
+		<FileVersion>1.13.34</FileVersion>
 
 		<AllowUnsafeBlocks>True</AllowUnsafeBlocks>
 	</PropertyGroup>

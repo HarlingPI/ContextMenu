@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -153,6 +154,7 @@ namespace CustomTools.Tools
                 });
             unitInput.DisplayMember = nameof(RandomSizeUnitOption.Name);
             unitInput.SelectedIndex = 2;
+            RestoreSavedParameters();
 
             var noteLabel = new Label
             {
@@ -286,18 +288,53 @@ namespace CustomTools.Tools
                 .ToArray();
             try
             {
+                ToolsConfig.SaveRandomSelectSize(
+                    sizeInput.Value.ToString(CultureInfo.InvariantCulture));
+                ToolsConfig.SaveRandomSelectUnit(unit.Name);
                 ToolsConfig.SaveRandomSelectIgnorePatterns(ignoreInput.Text);
                 ToolsConfig.SaveRandomSelectRequiredKeywords(includeInput.Text);
             }
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    $"忽略规则保存失败，但本次选择仍会继续：{ex.Message}",
+                    $"筛选条件保存失败，但本次选择仍会继续：{ex.Message}",
                     "随机选择文件",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
             }
             DialogResult = DialogResult.OK;
+        }
+
+        private void RestoreSavedParameters()
+        {
+            try
+            {
+                var savedSize = ToolsConfig.LoadRandomSelectSize();
+                if (decimal.TryParse(
+                        savedSize,
+                        NumberStyles.Number,
+                        CultureInfo.InvariantCulture,
+                        out var size) &&
+                    size >= sizeInput.Minimum &&
+                    size <= sizeInput.Maximum)
+                {
+                    sizeInput.Value = size;
+                }
+
+                var savedUnit = ToolsConfig.LoadRandomSelectUnit();
+                foreach (var option in unitInput.Items.OfType<RandomSizeUnitOption>())
+                {
+                    if (option.Name.Equals(savedUnit, StringComparison.OrdinalIgnoreCase))
+                    {
+                        unitInput.SelectedItem = option;
+                        break;
+                    }
+                }
+            }
+            catch
+            {
+                // 配置不可用时保留默认值
+            }
         }
 
         private static void ConfigureButton(Button button)
