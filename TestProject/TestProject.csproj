@@ -1,7 +1,10 @@
 <Project Sdk="MSTest.Sdk/3.6.4">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- 由 GPT-5 修改：文件归类回归测试需要引用 Windows 目标项目 -->
+
+    <TargetFramework>net8.0-windows</TargetFramework>
+
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -15,6 +18,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\NotNet\Public\PIToolKit.Public.csproj" />
     <ProjectReference Include="..\GitKit\GitKit.csproj" />
+
+    <!-- #region 由 GPT-5 添加：文件归类回归测试引用 -->
+    <ProjectReference Include="..\CustomTools\CustomTools.csproj" />
+    <!-- #endregion -->
+
   </ItemGroup>
 
 </Project>

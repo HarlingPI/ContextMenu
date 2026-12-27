@@ -67,7 +67,9 @@
 		<!-- 由 Codex 修改：恢复工具完成后的统一退出倒计时 -->
 
 		<!-- 由 Codex 修改：记录并复用随机选择的大小与单位 -->
-		<FileVersion>1.13.34</FileVersion>
+
+		<!-- 由 GPT-5 修改：修复多语言与全角符号文件归类识别 -->
+		<FileVersion>1.13.35</FileVersion>
 
 		<AllowUnsafeBlocks>True</AllowUnsafeBlocks>
 	</PropertyGroup>

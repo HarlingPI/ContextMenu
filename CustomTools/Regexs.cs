@@ -15,7 +15,10 @@ namespace CustomTools
     /// <remarks></remarks>
     public static class Regexs
     {
-        public static readonly Regex Fixexp = new Regex(@"[〖【({\[][\u0391-\u03A9\u03B1-\u03C9\u4E00-\u9FA5ぁ-ゔ\u30A1-\u30FFA-Za-z0-9ａ-ｚＡ-Ｚ０-９_.· -@🔞_Δ～〜♂♀=*●★（）。]+[\]})】〗]", RegexOptions.Compiled);
+        // 由 GPT-5 修改：使用 Unicode 字符类别识别多语言标签，并补齐全角感叹号与全角 At 符号
+
+        public static readonly Regex Fixexp = new Regex(@"[〖【({\[][\p{L}\p{M}\p{N} !""#$%&'()*+,\-./:;<=>?@_·＠🔞～〜♂♀=*●★（）。！]+[\]})】〗]", RegexOptions.Compiled);
+
         public static Regex bilibiliexp = new Regex(@"\(Av\d{9},P\d+\)", RegexOptions.Compiled);
         public static Regex expisod = new Regex(@"\[\d{2}\]", RegexOptions.Compiled);
 
