@@ -69,7 +69,9 @@
 		<!-- 由 Codex 修改：记录并复用随机选择的大小与单位 -->
 
 		<!-- 由 GPT-5 修改：修复多语言与全角符号文件归类识别 -->
-		<FileVersion>1.13.35</FileVersion>
+
+		<!-- 由 Codex 修改：手机剪切完成后安全确认并清理源文件 -->
+		<FileVersion>1.13.36</FileVersion>
 
 		<AllowUnsafeBlocks>True</AllowUnsafeBlocks>
 	</PropertyGroup>

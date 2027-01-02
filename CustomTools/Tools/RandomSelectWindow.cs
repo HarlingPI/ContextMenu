@@ -379,6 +379,8 @@ namespace CustomTools.Tools
         private readonly ToolStripMenuItem deleteFilesMenuItem = new ToolStripMenuItem("删除文件");
         private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
         private readonly List<RandomFileCandidate> selectedFiles = new List<RandomFileCandidate>();
+        private readonly HashSet<string> pendingCutFiles =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private bool selectionReady;
         private bool selectionLoading;
         private bool fileOperationInProgress;
@@ -501,16 +503,8 @@ namespace CustomTools.Tools
 
             Shown += async (_, _) => await LoadSelectionAsync();
 
-            // 由 Codex 修改：文件操作期间阻止关闭窗口，避免后台任务访问已释放控件
-            FormClosing += (_, e) =>
-            {
-                cancellation.Cancel();
-                if (fileOperationInProgress)
-                {
-                    e.Cancel = true;
-                    statusLabel.Text = "文件操作完成前无法关闭窗口";
-                }
-            };
+            // 由 Codex 修改：关闭前确认手机剪切文件是否已成功粘贴
+            FormClosing += RandomSelectResultWindow_FormClosing;
         }
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -550,6 +544,62 @@ namespace CustomTools.Tools
             }
 
             return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private void RandomSelectResultWindow_FormClosing(
+            object? sender,
+            FormClosingEventArgs e)
+        {
+            if (fileOperationInProgress)
+            {
+                e.Cancel = true;
+                statusLabel.Text = "文件操作完成前无法关闭窗口";
+                return;
+            }
+
+            if (!ConfirmPendingCutFiles())
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            cancellation.Cancel();
+        }
+
+        private bool ConfirmPendingCutFiles()
+        {
+            pendingCutFiles.RemoveWhere(path => !File.Exists(path));
+            if (pendingCutFiles.Count == 0)
+            {
+                return true;
+            }
+
+            var answer = MessageBox.Show(
+                $"检测到 {pendingCutFiles.Count} 个剪切源文件仍在本机。\n\n" +
+                "如果已经确认文件完整粘贴到手机，请选择“是”，将这些源文件移入回收站。\n" +
+                "如果尚未粘贴或无法确定结果，请选择“否”，保留源文件。\n" +
+                "选择“取消”可返回结果窗口。",
+                "完成手机剪切",
+                MessageBoxButtons.YesNoCancel,
+                MessageBoxIcon.Warning);
+            if (answer == DialogResult.Cancel)
+            {
+                return false;
+            }
+            if (answer == DialogResult.No)
+            {
+                pendingCutFiles.Clear();
+                return true;
+            }
+
+            var result = DeleteFiles(pendingCutFiles.ToArray(), permanent: false);
+            pendingCutFiles.ExceptWith(result.DeletedPaths);
+            if (result.Failures.Count > 0)
+            {
+                ShowOperationFailures("部分剪切源文件移入回收站失败", result.Failures);
+                return false;
+            }
+            return true;
         }
 
         protected override void Dispose(bool disposing)
@@ -788,8 +838,13 @@ namespace CustomTools.Tools
                     move,
                     rootPath))
                 {
+                    pendingCutFiles.Clear();
+                    if (move)
+                    {
+                        pendingCutFiles.UnionWith(files.Select(file => file.FilePath));
+                    }
                     statusLabel.Text = move
-                        ? $"已剪切 {files.Count} 个文件，可在目标目录粘贴"
+                        ? $"已剪切 {files.Count} 个文件；粘贴完成后关闭窗口可删除源文件"
                         : $"已复制 {files.Count} 个文件，可在目标目录粘贴";
                 }
             }
@@ -818,6 +873,7 @@ namespace CustomTools.Tools
                     move: false,
                     shellRootPath: rootPath))
                 {
+                    pendingCutFiles.Clear();
                     statusLabel.Text =
                         $"已复制 {selectedFiles.Count} 个文件，可在资源管理器或手机中粘贴";
                 }
@@ -896,6 +952,7 @@ namespace CustomTools.Tools
             try
             {
                 Clipboard.SetText(string.Join(Environment.NewLine, paths));
+                pendingCutFiles.Clear();
                 statusLabel.Text = "已复制文件路径";
             }
             catch (Exception ex)
@@ -1013,6 +1070,10 @@ namespace CustomTools.Tools
             {
                 var result = await Task.Run(
                     () => ExecutePasteOperations(operations, move, overwrite));
+                if (move)
+                {
+                    pendingCutFiles.Clear();
+                }
                 statusLabel.Text =
                     $"已{(move ? "移动" : "复制")} {result.SuccessCount} 个文件到当前目录";
                 if (skippedCount > 0)
